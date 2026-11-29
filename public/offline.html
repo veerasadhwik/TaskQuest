@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101116" />
+    <title>TaskQuest — Offline</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #101116;
+        color: #f5f5f7;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        padding: 1.5rem;
+      }
+      .card {
+        max-width: 26rem;
+        background: #191b24;
+        border: 1px solid #303341;
+        border-radius: 1rem;
+        padding: 1.75rem;
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.25rem;
+      }
+      p {
+        margin: 0 0 1.25rem;
+        color: #a2a4b3;
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+      button {
+        background: #9275f5;
+        color: #ffffff;
+        border: 0;
+        border-radius: 0.75rem;
+        padding: 0.7rem 1.25rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>You are currently offline</h1>
+      <p>
+        TaskQuest could not load this page from the network yet. Reconnect to the internet and try
+        again.
+      </p>
+      <button type="button" onclick="window.location.reload()">Retry</button>
+    </main>
+  </body>
+</html>
