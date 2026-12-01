@@ -1,7 +1,7 @@
 // TaskQuest Service Worker — App Shell Offline Caching & Web Push Handler
 // Security rule: Never cache Supabase API, Auth, Storage, or Edge Function responses.
 
-const CACHE_NAME = 'taskquest-shell-v1';
+const CACHE_NAME = 'taskquest-shell-v2';
 const APP_SHELL_URLS = [
   '/',
   '/index.html',
@@ -94,7 +94,7 @@ self.addEventListener('fetch', (event) => {
             }
             return response;
           })
-          .catch(() => cached);
+          .catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
 
         return cached || networkFetch;
       })

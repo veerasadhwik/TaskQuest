@@ -5,6 +5,7 @@ import { useOptionalSync } from '../../app/providers/SyncProvider';
 import { SyncConflictDialog } from '../../features/sync/SyncConflictDialog';
 import { useInAppReminders } from '../../hooks/useInAppReminders';
 import { BrandMark } from '../common/BrandMark';
+import { ErrorBoundary } from '../common/ErrorBoundary';
 import { SyncStatusPill } from '../common/SyncStatusPill';
 
 export const PRIMARY_NAV_ITEMS = [
@@ -140,7 +141,9 @@ export function AppShell() {
               </div>
             </div>
           )}
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
 
         {/* Mobile / Android bottom navigation */}

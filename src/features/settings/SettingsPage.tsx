@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { CalendarOff, LogOut, Moon, Sun, User } from 'lucide-react';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { useTheme } from '../../app/providers/ThemeProvider';
 import { getDetectedTimezone } from '../../services/authService';
 import { progressService } from '../../services/progressService';
+import { sanitizeTimeZone } from '../../utils/dates';
 import { ReminderSettingsPanel } from '../reminders/ReminderSettingsPanel';
 import { DataPrivacyPanel } from './DataPrivacyPanel';
 
@@ -22,11 +23,32 @@ export function SettingsPage() {
   const { theme, setTheme } = useTheme();
 
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
-  const [timezone, setTimezone] = useState(profile?.timezone ?? getDetectedTimezone());
-  const [restDays, setRestDays] = useState<number[]>(profile?.rest_days ?? []);
+  const [timezone, setTimezone] = useState(
+    sanitizeTimeZone(profile?.timezone ?? getDetectedTimezone())
+  );
+  const [restDays, setRestDays] = useState<number[]>(
+    Array.isArray(profile?.rest_days) ? profile.rest_days : []
+  );
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const profileDisplayName = profile?.display_name ?? '';
+  const profileTimezone = profile?.timezone ?? '';
+  const profileRestDaysKey = Array.isArray(profile?.rest_days)
+    ? profile.rest_days.join(',')
+    : '';
+
+  useEffect(() => {
+    if (!profile?.id) return;
+    setDisplayName(profileDisplayName);
+    setTimezone(sanitizeTimeZone(profileTimezone || getDetectedTimezone()));
+    setRestDays(
+      profileRestDaysKey
+        ? profileRestDaysKey.split(',').map(Number).filter(Number.isInteger)
+        : []
+    );
+  }, [profile?.id, profileDisplayName, profileTimezone, profileRestDaysKey]);
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();

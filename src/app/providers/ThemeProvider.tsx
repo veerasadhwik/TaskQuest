@@ -39,7 +39,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ThemeContextValue>(
     () => ({
       theme,
-      setTheme: (nextTheme: ThemeMode) => setThemeState(nextTheme),
+      setTheme: setThemeState,
       toggleTheme: () => setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark')),
     }),
     [theme]

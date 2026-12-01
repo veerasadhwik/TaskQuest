@@ -5,26 +5,30 @@ import { useTasks } from '../../hooks/useTasks';
 import { progressService, type AchievementWithStatus } from '../../services/progressService';
 import type { XpTransaction } from '../../types/domain';
 import { computeWeeklyProgress } from '../../utils/gamification';
+import { sanitizeTimeZone } from '../../utils/dates';
 import { calculateLevelProgress } from '../../utils/xp';
 
 export function ProgressPage() {
   const { user, stats, isConfigured } = useAuth();
-  const { occurrences, timeZone } = useTasks();
+  const { occurrences, timeZone: rawTimeZone } = useTasks();
+  const timeZone = sanitizeTimeZone(rawTimeZone);
 
   const [achievements, setAchievements] = useState<AchievementWithStatus[]>([]);
   const [xpHistory, setXpHistory] = useState<XpTransaction[]>([]);
   const [loadingDetails, setLoadingDetails] = useState(true);
 
+  const userId = user?.id ?? null;
+
   useEffect(() => {
-    if (!isConfigured || !user) {
+    if (!isConfigured || !userId) {
       setLoadingDetails(false);
       return;
     }
 
     let active = true;
     Promise.all([
-      progressService.getAchievementsWithStatus(user.id),
-      progressService.getXpHistory(user.id, 20),
+      progressService.getAchievementsWithStatus(userId),
+      progressService.getXpHistory(userId, 20),
     ])
       .then(([achList, txList]) => {
         if (!active) return;
@@ -41,7 +45,7 @@ export function ProgressPage() {
     return () => {
       active = false;
     };
-  }, [isConfigured, stats?.total_xp, user]);
+  }, [isConfigured, stats?.total_xp, userId]);
 
   const levelInfo = calculateLevelProgress(stats?.total_xp ?? 0);
   const currentStreak = stats?.current_streak ?? 0;

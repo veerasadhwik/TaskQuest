@@ -24,14 +24,16 @@ export function ReminderSettingsPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const userId = user?.id ?? null;
+
   useEffect(() => {
-    if (!isConfigured || !user) {
+    if (!isConfigured || !userId) {
       setLoading(false);
       return;
     }
 
     reminderService
-      .getSettings(user.id)
+      .getSettings(userId)
       .then((row) => {
         if (row) {
           setSettings({
@@ -53,7 +55,7 @@ export function ReminderSettingsPanel() {
         // Keep defaults if settings fetch fails.
       })
       .finally(() => setLoading(false));
-  }, [isConfigured, user]);
+  }, [isConfigured, userId]);
 
   const handleEnableNotifications = async () => {
     setError(null);

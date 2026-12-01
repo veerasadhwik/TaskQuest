@@ -1,6 +1,9 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/((?!assets/|icons/|sw\\.js$|manifest\\.webmanifest$|offline\\.html$).*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {

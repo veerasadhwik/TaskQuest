@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../app/providers/AuthProvider';
 import { useOptionalSync } from '../app/providers/SyncProvider';
 import { offlineProofStore, offlineTaskCache } from '../lib/offlineDb';
@@ -12,13 +12,18 @@ import type {
   TaskFormValues,
   TaskOccurrenceWithTask,
 } from '../types/domain';
+import { sanitizeTimeZone } from '../utils/dates';
 import { useOnlineStatus } from './useOnlineStatus';
 
 export function useTasks() {
   const { user, profile, isConfigured, refreshProfile } = useAuth();
+  const userId = user?.id ?? null;
   const sync = useOptionalSync();
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
+
   const isOnline = useOnlineStatus();
-  const timeZone = profile?.timezone || getDetectedTimezone();
+  const timeZone = sanitizeTimeZone(profile?.timezone || getDetectedTimezone());
 
   const [occurrences, setOccurrences] = useState<TaskOccurrenceWithTask[]>([]);
   const [pendingProofIds, setPendingProofIds] = useState<Set<string>>(new Set());
@@ -27,22 +32,22 @@ export function useTasks() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const refreshPendingProofs = useCallback(async () => {
-    if (!user) {
-      setPendingProofIds(new Set());
+    if (!userId) {
+      setPendingProofIds((prev) => (prev.size === 0 ? prev : new Set()));
       return;
     }
     try {
-      const pending = await offlineProofStore.listForUser(user.id);
+      const pending = await offlineProofStore.listForUser(userId);
       setPendingProofIds(new Set(pending.map((p) => p.occurrenceId)));
     } catch {
       // Ignore IndexedDB unavailability in restricted modes.
     }
-  }, [user]);
+  }, [userId]);
 
   const loadTasks = useCallback(async () => {
-    if (!isConfigured || !user) {
-      setOccurrences([]);
-      setPendingProofIds(new Set());
+    if (!isConfigured || !userId) {
+      setOccurrences((prev) => (prev.length === 0 ? prev : []));
+      setPendingProofIds((prev) => (prev.size === 0 ? prev : new Set()));
       setLoading(false);
       return;
     }
@@ -51,7 +56,7 @@ export function useTasks() {
 
     // Offline-first read: hydrate from IndexedDB cache immediately
     try {
-      const cached = await offlineTaskCache.listOccurrencesForUser(user.id);
+      const cached = await offlineTaskCache.listOccurrencesForUser(userId);
       if (cached.length > 0) {
         setOccurrences(cached);
         setLoading(false);
@@ -68,14 +73,13 @@ export function useTasks() {
     }
 
     try {
-      await taskService.ensureRollingOccurrences(user.id, timeZone);
-      const list = await taskService.listOccurrences(user.id);
+      await taskService.ensureRollingOccurrences(userId, timeZone);
+      const list = await taskService.listOccurrences(userId);
       setOccurrences(list);
-      await offlineTaskCache.replaceOccurrencesForUser(user.id, list).catch(() => {});
+      await offlineTaskCache.replaceOccurrencesForUser(userId, list).catch(() => {});
     } catch (err) {
-      // Keep cached items visible if network fails transiently
       const cachedFallback = await offlineTaskCache
-        .listOccurrencesForUser(user.id)
+        .listOccurrencesForUser(userId)
         .catch(() => []);
       if (cachedFallback.length === 0) {
         setError(err instanceof Error ? err.message : 'Unable to load tasks.');
@@ -83,28 +87,35 @@ export function useTasks() {
     } finally {
       setLoading(false);
     }
-  }, [isConfigured, isOnline, refreshPendingProofs, timeZone, user]);
+  }, [isConfigured, isOnline, refreshPendingProofs, timeZone, userId]);
 
   useEffect(() => {
     void loadTasks();
   }, [loadTasks]);
 
   useEffect(() => {
-    if (!isConfigured || !user || !isOnline) return;
+    if (!isConfigured || !userId || !isOnline) return;
 
+    let cancelled = false;
     const syncWhenOnline = async () => {
       try {
-        await syncService.processSyncQueue(user.id);
-        await proofService.retryPendingUploads(user.id);
-        await sync?.refreshQueueState();
-        await Promise.all([loadTasks(), refreshProfile()]);
+        const result = await syncService.processSyncQueue(userId);
+        const photoCount = await proofService.retryPendingUploads(userId);
+        if (cancelled) return;
+        await syncRef.current?.refreshQueueState();
+        if (result.syncedCount > 0 || photoCount > 0) {
+          await Promise.all([loadTasks(), refreshProfile()]);
+        }
       } catch {
         // Retry automatically on next online event or manual sync
       }
     };
 
     void syncWhenOnline();
-  }, [isConfigured, isOnline, loadTasks, refreshProfile, sync, user]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isConfigured, isOnline, loadTasks, refreshProfile, userId]);
 
   const createTask = useCallback(
     async (values: TaskFormValues) => {
@@ -113,7 +124,7 @@ export function useTasks() {
         await syncService.enqueueCreateTask(user.id, values, timeZone);
         const cached = await offlineTaskCache.listOccurrencesForUser(user.id);
         setOccurrences(cached);
-        await sync?.refreshQueueState();
+        await syncRef.current?.refreshQueueState();
         return;
       }
 
@@ -124,10 +135,10 @@ export function useTasks() {
         await syncService.enqueueCreateTask(user.id, values, timeZone);
         const cached = await offlineTaskCache.listOccurrencesForUser(user.id);
         setOccurrences(cached);
-        await sync?.refreshQueueState();
+        await syncRef.current?.refreshQueueState();
       }
     },
-    [isOnline, loadTasks, sync, timeZone, user]
+    [isOnline, loadTasks, timeZone, user]
   );
 
   const updateTaskOrOccurrence = useCallback(
@@ -141,14 +152,14 @@ export function useTasks() {
         await syncService.enqueueUpdateTask(user.id, occurrence, values, timeZone);
         const cached = await offlineTaskCache.listOccurrencesForUser(user.id);
         setOccurrences(cached);
-        await sync?.refreshQueueState();
+        await syncRef.current?.refreshQueueState();
         return;
       }
 
       await taskService.updateOccurrenceAndTask(user.id, occurrence, values, scope, timeZone);
       await loadTasks();
     },
-    [isOnline, loadTasks, sync, timeZone, user]
+    [isOnline, loadTasks, timeZone, user]
   );
 
   const completeOccurrence = useCallback(
@@ -164,7 +175,7 @@ export function useTasks() {
           await syncService.enqueueCompleteOccurrence(user.id, occurrence);
           const cached = await offlineTaskCache.listOccurrencesForUser(user.id);
           setOccurrences(cached);
-          await sync?.refreshQueueState();
+          await syncRef.current?.refreshQueueState();
           return;
         }
 
@@ -174,7 +185,7 @@ export function useTasks() {
         setBusyId(null);
       }
     },
-    [isOnline, loadTasks, refreshProfile, sync, user]
+    [isOnline, loadTasks, refreshProfile, user]
   );
 
   const skipOccurrence = useCallback(
@@ -187,7 +198,7 @@ export function useTasks() {
           if (target) {
             await syncService.enqueueSkipOccurrence(user.id, target);
             setOccurrences(await offlineTaskCache.listOccurrencesForUser(user.id));
-            await sync?.refreshQueueState();
+            await syncRef.current?.refreshQueueState();
           }
           return;
         }
@@ -198,7 +209,7 @@ export function useTasks() {
         setBusyId(null);
       }
     },
-    [isOnline, loadTasks, occurrences, sync, user]
+    [isOnline, loadTasks, occurrences, user]
   );
 
   const rescheduleOccurrence = useCallback(
@@ -211,7 +222,7 @@ export function useTasks() {
           if (target) {
             await syncService.enqueueRescheduleOccurrence(user.id, target, newScheduledAtIso);
             setOccurrences(await offlineTaskCache.listOccurrencesForUser(user.id));
-            await sync?.refreshQueueState();
+            await syncRef.current?.refreshQueueState();
           }
           return;
         }
@@ -222,7 +233,7 @@ export function useTasks() {
         setBusyId(null);
       }
     },
-    [isOnline, loadTasks, occurrences, sync, user]
+    [isOnline, loadTasks, occurrences, user]
   );
 
   const duplicateOccurrence = useCallback(
@@ -247,7 +258,7 @@ export function useTasks() {
         if (!isOnline) {
           await syncService.enqueueDeleteTask(user.id, taskId);
           setOccurrences(await offlineTaskCache.listOccurrencesForUser(user.id));
-          await sync?.refreshQueueState();
+          await syncRef.current?.refreshQueueState();
           return;
         }
 
@@ -257,7 +268,7 @@ export function useTasks() {
         setBusyId(null);
       }
     },
-    [isOnline, loadTasks, sync, user]
+    [isOnline, loadTasks, user]
   );
 
   const snoozeOccurrence = useCallback(

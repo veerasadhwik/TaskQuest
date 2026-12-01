@@ -23,9 +23,28 @@ const WEEKDAY_MAP: Record<string, number> = {
   Sat: 6,
 };
 
+export function sanitizeTimeZone(timeZone?: string | null): string {
+  const candidate = timeZone?.trim();
+  if (candidate) {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: candidate });
+      return candidate;
+    } catch {
+      // Invalid IANA timezone string; fall back safely
+    }
+  }
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
 export function getZonedParts(date: Date, timeZone: string): ZonedDateParts {
+  const safeTz = sanitizeTimeZone(timeZone);
+  const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
   const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone,
+    timeZone: safeTz,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -36,7 +55,7 @@ export function getZonedParts(date: Date, timeZone: string): ZonedDateParts {
     hourCycle: 'h23',
   });
 
-  const parts = formatter.formatToParts(date);
+  const parts = formatter.formatToParts(safeDate);
   const lookup: Record<string, string> = {};
   for (const part of parts) {
     if (part.type !== 'literal') {

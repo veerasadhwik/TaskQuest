@@ -62,7 +62,7 @@ export function HomePage() {
     DEFAULT_FILTER_CRITERIA
   );
 
-  const now = new Date();
+  const [now] = useState(() => new Date());
   const todayKey = getDateKeyInTimeZone(now, timeZone);
   const displayName =
     profile?.display_name?.trim() || user?.email?.split('@')[0] || 'there';

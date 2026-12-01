@@ -1,32 +1,15 @@
-import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './providers/AuthProvider';
+import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { LoadingScreen } from '../components/common/LoadingScreen';
 import { AppShell } from '../components/layout/AppShell';
-
-const WelcomeScreen = lazy(() =>
-  import('../features/auth/WelcomeScreen').then((m) => ({ default: m.WelcomeScreen }))
-);
-const AuthScreen = lazy(() =>
-  import('../features/auth/AuthScreen').then((m) => ({ default: m.AuthScreen }))
-);
-const ProfileSetupScreen = lazy(() =>
-  import('../features/auth/ProfileSetupScreen').then((m) => ({
-    default: m.ProfileSetupScreen,
-  }))
-);
-const HomePage = lazy(() =>
-  import('../features/tasks/HomePage').then((m) => ({ default: m.HomePage }))
-);
-const SchedulePage = lazy(() =>
-  import('../features/schedule/SchedulePage').then((m) => ({ default: m.SchedulePage }))
-);
-const ProgressPage = lazy(() =>
-  import('../features/progress/ProgressPage').then((m) => ({ default: m.ProgressPage }))
-);
-const SettingsPage = lazy(() =>
-  import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage }))
-);
+import { AuthScreen } from '../features/auth/AuthScreen';
+import { ProfileSetupScreen } from '../features/auth/ProfileSetupScreen';
+import { WelcomeScreen } from '../features/auth/WelcomeScreen';
+import { ProgressPage } from '../features/progress/ProgressPage';
+import { SchedulePage } from '../features/schedule/SchedulePage';
+import { SettingsPage } from '../features/settings/SettingsPage';
+import { HomePage } from '../features/tasks/HomePage';
 
 function ProtectedRoute({ children }: { children: JSX.Element }) {
   const { user, loading } = useAuth();
@@ -63,7 +46,7 @@ function OnboardingGuard({ children }: { children: JSX.Element }) {
 
 export function AppRouter() {
   return (
-    <Suspense fallback={<LoadingScreen />}>
+    <ErrorBoundary>
       <Routes>
         <Route
           path="/welcome"
@@ -107,6 +90,6 @@ export function AppRouter() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </Suspense>
+    </ErrorBoundary>
   );
 }
