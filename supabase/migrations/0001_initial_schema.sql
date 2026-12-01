@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
+DROP TRIGGER IF EXISTS trg_profiles_updated_at ON public.profiles;
 CREATE TRIGGER trg_profiles_updated_at
   BEFORE UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -81,10 +82,12 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS trg_tasks_xp_value ON public.tasks;
 CREATE TRIGGER trg_tasks_xp_value
   BEFORE INSERT OR UPDATE OF difficulty ON public.tasks
   FOR EACH ROW EXECUTE FUNCTION public.enforce_task_xp_value();
 
+DROP TRIGGER IF EXISTS trg_tasks_updated_at ON public.tasks;
 CREATE TRIGGER trg_tasks_updated_at
   BEFORE UPDATE ON public.tasks
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -109,6 +112,7 @@ CREATE TABLE IF NOT EXISTS public.task_occurrences (
   CONSTRAINT uq_task_occurrence_key UNIQUE (task_id, occurrence_key)
 );
 
+DROP TRIGGER IF EXISTS trg_task_occurrences_updated_at ON public.task_occurrences;
 CREATE TRIGGER trg_task_occurrences_updated_at
   BEFORE UPDATE ON public.task_occurrences
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -155,6 +159,7 @@ CREATE TABLE IF NOT EXISTS public.reminder_settings (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
+DROP TRIGGER IF EXISTS trg_reminder_settings_updated_at ON public.reminder_settings;
 CREATE TRIGGER trg_reminder_settings_updated_at
   BEFORE UPDATE ON public.reminder_settings
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -173,6 +178,7 @@ CREATE TABLE IF NOT EXISTS public.push_subscriptions (
   CONSTRAINT uq_user_push_endpoint UNIQUE (user_id, endpoint)
 );
 
+DROP TRIGGER IF EXISTS trg_push_subscriptions_updated_at ON public.push_subscriptions;
 CREATE TRIGGER trg_push_subscriptions_updated_at
   BEFORE UPDATE ON public.push_subscriptions
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -221,6 +227,7 @@ CREATE TABLE IF NOT EXISTS public.user_stats (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
+DROP TRIGGER IF EXISTS trg_user_stats_updated_at ON public.user_stats;
 CREATE TRIGGER trg_user_stats_updated_at
   BEFORE UPDATE ON public.user_stats
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
@@ -377,76 +384,105 @@ ALTER TABLE public.user_achievements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sync_operations_log ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies: profiles
+DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
 CREATE POLICY "profiles_select_own" ON public.profiles
   FOR SELECT USING (auth.uid() = id);
+DROP POLICY IF EXISTS "profiles_insert_own" ON public.profiles;
 CREATE POLICY "profiles_insert_own" ON public.profiles
   FOR INSERT WITH CHECK (auth.uid() = id);
+DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
 CREATE POLICY "profiles_update_own" ON public.profiles
   FOR UPDATE USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
 
 -- RLS Policies: tasks
+DROP POLICY IF EXISTS "tasks_select_own" ON public.tasks;
 CREATE POLICY "tasks_select_own" ON public.tasks
   FOR SELECT USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "tasks_insert_own" ON public.tasks;
 CREATE POLICY "tasks_insert_own" ON public.tasks
   FOR INSERT WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "tasks_update_own" ON public.tasks;
 CREATE POLICY "tasks_update_own" ON public.tasks
   FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "tasks_delete_own" ON public.tasks;
 CREATE POLICY "tasks_delete_own" ON public.tasks
   FOR DELETE USING (auth.uid() = user_id);
 
 -- RLS Policies: task_occurrences
+DROP POLICY IF EXISTS "occurrences_select_own" ON public.task_occurrences;
 CREATE POLICY "occurrences_select_own" ON public.task_occurrences
   FOR SELECT USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "occurrences_insert_own" ON public.task_occurrences;
 CREATE POLICY "occurrences_insert_own" ON public.task_occurrences
   FOR INSERT WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "occurrences_update_own" ON public.task_occurrences;
 CREATE POLICY "occurrences_update_own" ON public.task_occurrences
   FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "occurrences_delete_own" ON public.task_occurrences;
 CREATE POLICY "occurrences_delete_own" ON public.task_occurrences
   FOR DELETE USING (auth.uid() = user_id);
 
 -- RLS Policies: photo_proofs
+DROP POLICY IF EXISTS "proofs_select_own" ON public.photo_proofs;
 CREATE POLICY "proofs_select_own" ON public.photo_proofs
   FOR SELECT USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "proofs_insert_own" ON public.photo_proofs;
 CREATE POLICY "proofs_insert_own" ON public.photo_proofs
   FOR INSERT WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "proofs_update_own" ON public.photo_proofs;
 CREATE POLICY "proofs_update_own" ON public.photo_proofs
   FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "proofs_delete_own" ON public.photo_proofs;
 CREATE POLICY "proofs_delete_own" ON public.photo_proofs
   FOR DELETE USING (auth.uid() = user_id);
 
 -- RLS Policies: reminder_settings
+DROP POLICY IF EXISTS "reminder_settings_select_own" ON public.reminder_settings;
 CREATE POLICY "reminder_settings_select_own" ON public.reminder_settings
   FOR SELECT USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "reminder_settings_insert_own" ON public.reminder_settings;
 CREATE POLICY "reminder_settings_insert_own" ON public.reminder_settings
   FOR INSERT WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "reminder_settings_update_own" ON public.reminder_settings;
 CREATE POLICY "reminder_settings_update_own" ON public.reminder_settings
   FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 -- RLS Policies: push_subscriptions
+DROP POLICY IF EXISTS "push_subs_select_own" ON public.push_subscriptions;
 CREATE POLICY "push_subs_select_own" ON public.push_subscriptions
   FOR SELECT USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "push_subs_insert_own" ON public.push_subscriptions;
 CREATE POLICY "push_subs_insert_own" ON public.push_subscriptions
   FOR INSERT WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "push_subs_update_own" ON public.push_subscriptions;
 CREATE POLICY "push_subs_update_own" ON public.push_subscriptions
   FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "push_subs_delete_own" ON public.push_subscriptions;
 CREATE POLICY "push_subs_delete_own" ON public.push_subscriptions
   FOR DELETE USING (auth.uid() = user_id);
 
 -- RLS Policies: read-only user tables (mutations performed via protected backend RPCs/Edge Functions)
+DROP POLICY IF EXISTS "completions_select_own" ON public.task_completions;
 CREATE POLICY "completions_select_own" ON public.task_completions
   FOR SELECT USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "notif_events_select_own" ON public.notification_events;
 CREATE POLICY "notif_events_select_own" ON public.notification_events
   FOR SELECT USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "xp_tx_select_own" ON public.xp_transactions;
 CREATE POLICY "xp_tx_select_own" ON public.xp_transactions
   FOR SELECT USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "user_stats_select_own" ON public.user_stats;
 CREATE POLICY "user_stats_select_own" ON public.user_stats
   FOR SELECT USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "user_achievements_select_own" ON public.user_achievements;
 CREATE POLICY "user_achievements_select_own" ON public.user_achievements
   FOR SELECT USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS "sync_log_select_own" ON public.sync_operations_log;
 CREATE POLICY "sync_log_select_own" ON public.sync_operations_log
   FOR SELECT USING (auth.uid() = user_id);
 
 -- RLS Policies: achievements (authenticated users can read active catalog)
+DROP POLICY IF EXISTS "achievements_select_active" ON public.achievements;
 CREATE POLICY "achievements_select_active" ON public.achievements
   FOR SELECT TO authenticated USING (is_active = TRUE);
 
@@ -461,6 +497,7 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
+DROP POLICY IF EXISTS "photo_proofs_storage_select_own" ON storage.objects;
 CREATE POLICY "photo_proofs_storage_select_own" ON storage.objects
   FOR SELECT TO authenticated
   USING (
@@ -468,6 +505,7 @@ CREATE POLICY "photo_proofs_storage_select_own" ON storage.objects
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
 
+DROP POLICY IF EXISTS "photo_proofs_storage_insert_own" ON storage.objects;
 CREATE POLICY "photo_proofs_storage_insert_own" ON storage.objects
   FOR INSERT TO authenticated
   WITH CHECK (
@@ -475,6 +513,7 @@ CREATE POLICY "photo_proofs_storage_insert_own" ON storage.objects
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
 
+DROP POLICY IF EXISTS "photo_proofs_storage_delete_own" ON storage.objects;
 CREATE POLICY "photo_proofs_storage_delete_own" ON storage.objects
   FOR DELETE TO authenticated
   USING (
