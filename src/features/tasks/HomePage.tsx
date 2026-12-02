@@ -15,6 +15,7 @@ import {
   type TaskFilterCriteria,
 } from '../../utils/taskFilters';
 import { calculateLevelProgress } from '../../utils/xp';
+import { formatErrorMessage } from '../../utils/errors';
 import { MissedTasksReview } from '../schedule/MissedTasksReview';
 import { PhotoProofDialog } from '../proof/PhotoProofDialog';
 import { RescheduleDialog } from './RescheduleDialog';
@@ -133,7 +134,7 @@ export function HomePage() {
     try {
       await completeOccurrence(occ);
     } catch (err) {
-      setFeedbackError(err instanceof Error ? err.message : 'Could not complete task.');
+      setFeedbackError(formatErrorMessage(err, 'Could not complete task.'));
     }
   };
 

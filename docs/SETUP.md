@@ -35,6 +35,7 @@ Apply the SQL migrations in order via the **Supabase SQL Editor** or `supabase d
 5. `supabase/migrations/0005_gamification.sql` — Timezone-aware streaks with planned rest day bridging (`is_rest_bridged`) and server-side achievement unlocking.
 6. `supabase/migrations/0006_sync_operations.sql` — Idempotent `sync_single_operation` RPC with explicit `base_updated_at` conflict detection.
 7. `supabase/migrations/0007_existing_users_backfill.sql` — Safe `ON CONFLICT DO NOTHING` backfill for `profiles`, `reminder_settings`, and `user_stats` for existing Auth users, explicit `authenticated` table/RPC grants, and PostgREST schema reload (`NOTIFY pgrst`).
+8. `supabase/migrations/0008_schema_repair_and_verify.sql` — Non-destructive `ADD COLUMN IF NOT EXISTS` schema repair, missing foreign-key/unique constraint repair (`task_occurrences_task_id_fkey`), RLS enforcement, backfill, and PostgREST schema cache reload (`NOTIFY pgrst`).
 
 ## 4. Supabase Edge Functions & Secrets
 

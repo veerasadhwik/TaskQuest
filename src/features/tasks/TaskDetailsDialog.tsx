@@ -15,6 +15,7 @@ import { useAuth } from '../../app/providers/AuthProvider';
 import { proofService, type PhotoProofRecord } from '../../services/proofService';
 import type { TaskOccurrenceWithTask } from '../../types/domain';
 import { formatDateHeading, formatTimeDisplay, getDateKeyInTimeZone } from '../../utils/dates';
+import { formatErrorMessage } from '../../utils/errors';
 import { formatRecurrenceSummary } from '../../utils/recurrence';
 
 interface TaskDetailsDialogProps {
@@ -93,7 +94,7 @@ export function TaskDetailsDialog({
       await fn();
       onClose();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Action failed.');
+      setActionError(formatErrorMessage(err, 'Action failed.'));
     }
   };
 

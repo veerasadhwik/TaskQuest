@@ -5,6 +5,7 @@ import { useTheme } from '../../app/providers/ThemeProvider';
 import { getDetectedTimezone } from '../../services/authService';
 import { progressService } from '../../services/progressService';
 import { sanitizeTimeZone } from '../../utils/dates';
+import { formatErrorMessage } from '../../utils/errors';
 import { ReminderSettingsPanel } from '../reminders/ReminderSettingsPanel';
 import { DataPrivacyPanel } from './DataPrivacyPanel';
 
@@ -68,7 +69,7 @@ export function SettingsPage() {
       });
       setMessage('Preferences saved.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save settings.');
+      setError(formatErrorMessage(err, 'Unable to save settings.'));
     } finally {
       setSaving(false);
     }

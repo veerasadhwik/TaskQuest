@@ -10,6 +10,7 @@ import {
   reminderService,
   type ReminderSettingsUpdate,
 } from '../../services/reminderService';
+import { formatErrorMessage } from '../../utils/errors';
 import { normalizePreReminders } from '../../utils/reminders';
 
 export function ReminderSettingsPanel() {
@@ -122,7 +123,7 @@ export function ReminderSettingsPanel() {
       }));
       setMessage('Reminder preferences saved.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save reminder preferences.');
+      setError(formatErrorMessage(err, 'Unable to save reminder preferences.'));
     } finally {
       setSaving(false);
     }

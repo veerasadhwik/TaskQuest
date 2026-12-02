@@ -19,6 +19,7 @@ import {
   filterTaskOccurrences,
   type TaskFilterCriteria,
 } from '../../utils/taskFilters';
+import { formatErrorMessage } from '../../utils/errors';
 import { PhotoProofDialog } from '../proof/PhotoProofDialog';
 import { RescheduleDialog } from '../tasks/RescheduleDialog';
 import { TaskCard } from '../tasks/TaskCard';
@@ -145,7 +146,7 @@ export function SchedulePage() {
     try {
       await completeOccurrence(occ);
     } catch (err) {
-      setFeedbackError(err instanceof Error ? err.message : 'Could not complete task.');
+      setFeedbackError(formatErrorMessage(err, 'Could not complete task.'));
     }
   };
 

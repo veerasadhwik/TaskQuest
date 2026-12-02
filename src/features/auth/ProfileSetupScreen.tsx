@@ -6,6 +6,7 @@ import { useTheme } from '../../app/providers/ThemeProvider';
 import { BrandMark } from '../../components/common/BrandMark';
 import { getDetectedTimezone } from '../../services/authService';
 import type { ThemeMode } from '../../types/domain';
+import { formatErrorMessage } from '../../utils/errors';
 
 const COMMON_TIMEZONES = [
   'UTC',
@@ -56,7 +57,7 @@ export function ProfileSetupScreen() {
       });
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save profile setup.');
+      setError(formatErrorMessage(err, 'Could not save profile setup.'));
     } finally {
       setSaving(false);
     }

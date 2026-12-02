@@ -80,7 +80,7 @@ export const taskService = {
     const rowsToInsert: Array<Record<string, unknown>> = [];
 
     for (const task of recurringTasks as Task[]) {
-      if (!task.start_at) continue;
+      if (!task.start_at || Number.isNaN(Date.parse(task.start_at))) continue;
       const tz = task.timezone || defaultTimeZone;
       const specs = generateOccurrenceSpecs({
         startAtIso: task.start_at,

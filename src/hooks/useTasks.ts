@@ -13,6 +13,7 @@ import type {
   TaskOccurrenceWithTask,
 } from '../types/domain';
 import { sanitizeTimeZone } from '../utils/dates';
+import { formatErrorMessage } from '../utils/errors';
 import { useOnlineStatus } from './useOnlineStatus';
 
 export function useTasks() {
@@ -82,7 +83,7 @@ export function useTasks() {
         .listOccurrencesForUser(userId)
         .catch(() => []);
       if (cachedFallback.length === 0) {
-        setError(err instanceof Error ? err.message : 'Unable to load tasks.');
+        setError(formatErrorMessage(err, 'Unable to load tasks.'));
       }
     } finally {
       setLoading(false);

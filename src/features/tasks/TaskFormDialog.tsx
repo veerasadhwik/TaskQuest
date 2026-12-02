@@ -9,6 +9,7 @@ import type {
   TaskPriority,
 } from '../../types/domain';
 import { getDateKeyInTimeZone, getTimeKeyInTimeZone } from '../../utils/dates';
+import { formatErrorMessage } from '../../utils/errors';
 import { DIFFICULTY_XP } from '../../utils/xp';
 
 interface TaskFormDialogProps {
@@ -135,7 +136,7 @@ export function TaskFormDialog({
       await onSubmit(values, editScope);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save task.');
+      setError(formatErrorMessage(err, 'Unable to save task.'));
     } finally {
       setSaving(false);
     }
