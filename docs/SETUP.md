@@ -26,7 +26,9 @@
 
 ## 3. Supabase Database Migrations
 
-Apply the SQL migrations in order via the **Supabase SQL Editor** or `supabase db push`:
+**Fastest option (single query):** Paste and run [`supabase/full_setup.sql`](../supabase/full_setup.sql) once in the **Supabase Dashboard → SQL Editor** (combines `0001`–`0008` in order and is safe to re-run).
+
+Or apply the individual SQL migrations in order via the **Supabase SQL Editor** or `supabase db push`:
 
 1. `supabase/migrations/0001_initial_schema.sql` — Core 12 tables, RLS policies, `handle_new_user()` trigger, achievements seed, and private `photo-proofs` Storage bucket.
 2. `supabase/migrations/0002_task_operations.sql` — Atomic `complete_task_occurrence`, `skip_task_occurrence`, `reschedule_task_occurrence`, and `archive_task_preserving_history` RPCs.
